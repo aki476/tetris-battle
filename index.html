@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>霓虹俄羅斯方塊 - 六模式經典版</title>
+  <style>
+    :root {
+      --bg-color: #090d16;
+      --panel-bg: #131b2e;
+      --border-color: #273554;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --easy: #10b981;
+      --hard: #f43f5e;
+      --speed: #38bdf8;
+      --combo-easy: #f59e0b;
+      --combo-hard: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #17223b 0%, var(--bg-color) 72%);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    .game-wrapper {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      justify-content: center;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .board-container {
+      position: relative;
+      background: #060911;
+      border: 3px solid var(--border-color);
+      border-radius: 14px;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.16), inset 0 0 22px rgba(0, 0, 0, 0.85);
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    canvas#board {
+      display: block;
+      background-color: #04070d;
+      border-radius: 8px;
+      width: 300px;
+      height: 600px;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 9, 17, 0.92);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      text-align: center;
+      padding: 14px;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      font-size: 1.65rem;
+      letter-spacing: 2px;
+      color: var(--accent);
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+    }
+
+    .overlay.game-over h2 {
+      color: var(--hard);
+      text-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+    }
+
+    .overlay p {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    /* 六個模式選擇網格 (2欄 × 3列) */
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      width: 100%;
+      max-width: 274px;
+    }
+
+    .mode-btn {
+      padding: 8px 5px;
+      border-radius: 8px;
+      border: 2px solid var(--border-color);
+      background: #0f172a;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      line-height: 1.25;
+      touch-action: manipulation;
+    }
+
+    .mode-btn small {
+      display: block;
+      font-weight: 400;
+      font-size: 0.65rem;
+      opacity: 0.82;
+      margin-top: 2px;
+    }
+
+    .mode-btn.active[data-mode="easy-rise"] {
+      border-color: var(--easy);
+      color: #ecfdf5;
+      background: rgba(16, 185, 129, 0.22);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+    }
+    .mode-btn.active[data-mode="hard-rise"] {
+      border-color: var(--hard);
+      color: #fff1f2;
+      background: rgba(244, 63, 94, 0.22);
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.35);
+    }
+    .mode-btn.active[data-mode="easy-speed"] {
+      border-color: var(--speed);
+      color: #f0f9ff;
+      background: rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .mode-btn.active[data-mode="hard-speed"] {
+      border-color: #6366f1;
+      color: #eef2ff;
+      background: rgba(99, 102, 241, 0.24);
+      box-shadow: 0 0 10px rgba(99, 102, 241, 0.35);
+    }
+    .mode-btn.active[data-mode="easy-combo"] {
+      border-color: var(--combo-easy);
+      color: #fffbeb;
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    }
+    .mode-btn.active[data-mode="hard-combo"] {
+      border-color: var(--combo-hard);
+      color: #faf5ff;
+      background: rgba(168, 85, 247, 0.24);
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.35);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+      border: none;
+      padding: 11px 28px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.4);
+      touch-action: manipulation;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 22px rgba(14, 165, 233, 0.55);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 210px;
+    }
+
+    .card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .mode-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .mode-badge.easy-rise { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .mode-badge.hard-rise { background: rgba(244, 63, 94, 0.2); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .mode-badge.easy-speed { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .mode-badge.hard-speed { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.4); }
+    .mode-badge.easy-combo { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .mode-badge.hard-combo { background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+
+    .stat-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      text-align: center;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+    }
+
+    .stat-sub {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #38bdf8;
+      margin-top: 4px;
+    }
+
+    #next-canvas {
+      display: block;
+      margin: 0 auto;
+      background: #080d1a;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+      width: 110px;
+      height: 92px;
+    }
+
+    .rise-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #080d1a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      margin-top: 4px;
+    }
+
+    .rise-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #f43f5e);
+      transition: width 0.08s linear;
+    }
+
+    .rise-text {
+      font-size: 0.78rem;
+      color: #fda4af;
+      text-align: center;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rise-text.disabled {
+      color: #94a3b8;
+    }
+
+    .controls-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    .controls-hint span {
+      display: inline-block;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      margin-right: 4px;
+    }
+
+    /* 手機版觸控按鈕 */
+    .touch-controls {
+      display: none;
+      width: 100%;
+      max-width: 360px;
+      margin-top: 10px;
+      gap: 8px;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .touch-btn {
+      background: #17223a;
+      border: 1px solid #314268;
+      color: var(--text-main);
+      font-size: 1.35rem;
+      padding: 14px 0;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+      touch-action: manipulation;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .touch-btn:active {
+      background: #283a61;
+      transform: scale(0.96);
+    }
+
+    .touch-btn.wide {
+      grid-column: span 2;
+      font-size: 0.92rem;
+      padding: 12px 0;
+    }
+
+    /* 手機版響應式排版 */
+    @media (max-width: 600px) {
+      body {
+        justify-content: flex-start;
+        padding: 8px;
+      }
+
+      .game-wrapper {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      canvas#board {
+        width: 220px;
+        height: 440px;
+      }
+
+      .overlay {
+        padding: 10px 6px;
+        gap: 8px;
+      }
+
+      .overlay h2 {
+        font-size: 1.25rem;
+      }
+
+      .overlay p {
+        font-size: 0.74rem;
+      }
+
+      .mode-selector {
+        gap: 5px;
+      }
+
+      .mode-btn {
+        font-size: 0.7rem;
+        padding: 6px 3px;
+      }
+
+      .mode-btn small {
+        font-size: 0.58rem;
+      }
+
+      .btn {
+        padding: 9px 22px;
+        font-size: 0.88rem;
+      }
+
+      .side-panel {
+        width: 122px;
+        gap: 8px;
+      }
+
+      .card {
+        padding: 8px;
+        border-radius: 10px;
+      }
+
+      .card-title {
+        font-size: 0.65rem;
+        margin-bottom: 4px;
+      }
+
+      #next-canvas {
+        width: 84px;
+        height: 70px;
+      }
+
+      .stat-value {
+        font-size: 1.25rem;
+      }
+
+      .stat-sub {
+        font-size: 0.7rem;
+      }
+
+      .rise-text {
+        font-size: 0.65rem;
+      }
+
+      .controls-hint {
+        display: none;
+      }
+
+      .touch-controls {
+        display: grid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <div class="board-container">
+      <canvas id="board" width="300" height="600"></canvas>
+      <div id="overlay" class="overlay">
+        <h2 id="overlay-title">俄羅斯方塊</h2>
+        <p id="overlay-desc">選擇六種玩法之一開始挑戰</p>
+
+        <div class="mode-selector" id="mode-selector">
+          <button class="mode-btn active" data-mode="easy-rise">簡單・上升<small>固定慢速・28秒上升</small></button>
+          <button class="mode-btn" data-mode="hard-rise">困難・上升<small>適中速度・18秒上升</small></button>
+          <button class="mode-btn" data-mode="easy-speed">簡單・加速<small>無上升・溫和加速</small></button>
+          <button class="mode-btn" data-mode="hard-speed">困難・加速<small>無上升・穩定加速</small></button>
+          <button class="mode-btn" data-mode="easy-combo">簡單・綜合<small>上升＋緩慢加速</small></button>
+          <button class="mode-btn" data-mode="hard-combo">困難・綜合<small>上升＋平衡加速</small></button>
+        </div>
+
+        <button id="start-btn" class="btn">開始遊戲</button>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="card">
+        <div class="card-title">下一個方塊</div>
+        <canvas id="next-canvas" width="120" height="100"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title">分數 / 狀態</div>
+        <div class="stat-value" id="score">0</div>
+        <div class="stat-sub">
+          行數: <span id="lines">0</span> ｜ 速度: <span id="speed-lvl">1</span>
+        </div>
+        <div style="text-align:center;">
+          <span id="mode-badge" class="mode-badge easy-rise">簡單・上升</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">底部上升倒數</div>
+        <div class="rise-bar-bg">
+          <div id="rise-bar" class="rise-bar-fill"></div>
+        </div>
+        <div class="rise-text" id="rise-text">28.0 秒後上升</div>
+      </div>
+
+      <div class="card controls-hint">
+        <div class="card-title" style="text-align:left; margin-bottom:4px;">鍵盤操作</div>
+        <div><span>←</span><span>→</span> 左右移動</div>
+        <div><span>↑</span> 旋轉方塊</div>
+        <div><span>↓</span> 加速下降</div>
+        <div><span>空白鍵</span> 直接落下</div>
+        <div><span>P</span> 暫停 / 繼續</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 手機版觸控按鈕 -->
+  <div class="touch-controls">
+    <button class="touch-btn" id="btn-left" aria-label="左移">←</button>
+    <button class="touch-btn" id="btn-rotate" aria-label="旋轉">↻</button>
+    <button class="touch-btn" id="btn-right" aria-label="右移">→</button>
+    <button class="touch-btn" id="btn-down" aria-label="加速">↓</button>
+    <button class="touch-btn wide" id="btn-drop">直接落下</button>
+    <button class="touch-btn wide" id="btn-pause">暫停 / 繼續</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const nextCanvas = document.getElementById('next-canvas');
+    const nextCtx = nextCanvas.getContext('2d');
+
+    const COLS = 10;
+    const ROWS = 20;
+    const BLOCK_SIZE = 30;
+
+    // 色彩表 (1~7 為一般方塊，8 為垃圾行)
+    const COLORS = [
+      null,
+      '#00f0f0', // I
+      '#facc15', // O
+      '#a855f7', // T
+      '#22c55e', // S
+      '#ef4444', // Z
+      '#3b82f6', // J
+      '#f97316', // L
+      '#64748b'  // 垃圾行
+    ];
+
+    const SHAPES = {
+      I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+      O: [[2,2],[2,2]],
+      T: [[0,3,0],[3,3,3],[0,0,0]],
+      S: [[0,4,4],[4,4,0],[0,0,0]],
+      Z: [[5,5,0],[0,5,5],[0,0,0]],
+      J: [[6,0,0],[6,6,6],[0,0,0]],
+      L: [[0,0,7],[7,7,7],[0,0,0]]
+    };
+    const PIECE_KEYS = Object.keys(SHAPES);
+
+    const MODE_LABELS = {
+      'easy-rise': '簡單・上升',
+      'hard-rise': '困難・上升',
+      'easy-speed': '簡單・加速',
+      'hard-speed': '困難・加速',
+      'easy-combo': '簡單・綜合',
+      'hard-combo': '困難・綜合'
+    };
+
+    // 遊戲設定與狀態
+    let board = createMatrix(COLS, ROWS);
+    let player = { pos: { x: 0, y: 0 }, matrix: null };
+    let nextMatrix = null;
+
+    let currentMode = 'easy-rise';
+    let score = 0;
+    let lines = 0;
+    let pendingDropScore = 0; // 累積加速下降的分數，等方塊放下時再一次加上
+
+    let dropCounter = 0;
+    let riseCounter = 0;
+    let lastTime = 0;
+    let animationId = null;
+
+    let isRunning = false;
+    let isPaused = false;
+    let isGameOver = false;
+
+    // 輕量不擋畫面的特效集合
+    let flashRows = [];
+    let lockGlows = [];
+    let particles = [];
+
+    // UI 元素
+    const scoreEl = document.getElementById('score');
+    const linesEl = document.getElementById('lines');
+    const speedLvlEl = document.getElementById('speed-lvl');
+    const modeBadgeEl = document.getElementById('mode-badge');
+    const riseBarEl = document.getElementById('rise-bar');
+    const riseTextEl = document.getElementById('rise-text');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayDesc = document.getElementById('overlay-desc');
+    const modeSelector = document.getElementById('mode-selector');
+    const startBtn = document.getElementById('start-btn');
+
+    function createMatrix(w, h) {
+      return Array.from({ length: h }, () => Array(w).fill(0));
+    }
+
+    function randomPieceMatrix() {
+      const key = PIECE_KEYS[Math.floor(Math.random() * PIECE_KEYS.length)];
+      return SHAPES[key].map(row => [...row]);
+    }
+
+    function isRiseMode() {
+      return currentMode.endsWith('-rise') || currentMode.endsWith('-combo');
+    }
+
+    // 調整後更友善的下落間隔（毫秒）
+    function getDropInterval() {
+      switch (currentMode) {
+        case 'easy-rise':
+          return 1450; // 非常溫和且固定
+        case 'hard-rise':
+          return 1000; // 適中且固定，專注應付垃圾行
+        case 'easy-speed': {
+          const tier = Math.floor(score / 1800);
+          return Math.max(650, 1400 - tier * 65);
+        }
+        case 'hard-speed': {
+          const tier = Math.floor(score / 1200);
+          return Math.max(360, 1050 - tier * 60);
+        }
+        case 'easy-combo': {
+          const tier = Math.floor(score / 2200);
+          return Math.max(800, 1450 - tier * 60);
+        }
+        case 'hard-combo': {
+          const tier = Math.floor(score / 1500);
+          return Math.max(450, 1050 - tier * 55);
+        }
+        default:
+          return 1200;
+      }
+    }
+
+    // 顯示目前速度階段
+    function getSpeedTier() {
+      switch (currentMode) {
+        case 'easy-rise':
+        case 'hard-rise':
+          return '固定';
+        case 'easy-speed':
+          return Math.floor(score / 1800) + 1;
+        case 'hard-speed':
+          return Math.floor(score / 1200) + 1;
+        case 'easy-combo':
+          return Math.floor(score / 2200) + 1;
+        case 'hard-combo':
+          return Math.floor(score / 1500) + 1;
+        default:
+          return 1;
+      }
+    }
+
+    // 調整後更友善的底部上升間隔（毫秒）
+    function getRiseInterval() {
+      switch (currentMode) {
+        case 'easy-rise':
+          return 28000; // 28 秒才上升一層
+        case 'hard-rise': {
+          const tier = Math.floor(score / 2000);
+          return Math.max(10000, 18000 - tier * 1200); // 18 秒起，最快 10 秒
+        }
+        case 'easy-combo': {
+          const tier = Math.floor(score / 2500);
+          return Math.max(18000, 32000 - tier * 1500); // 32 秒起，最快 18 秒
+        }
+        case 'hard-combo': {
+          const tier = Math.floor(score / 2000);
+          return Math.max(12000, 20000 - tier * 1200); // 20 秒起，最快 12 秒
+        }
+        default:
+          return Infinity;
+      }
+    }
+
+    function drawBlock(context, x, y, value, size = BLOCK_SIZE, isGhost = false) {
+      const px = x * size;
+      const py = y * size;
+
+      if (isGhost) {
+        context.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        context.lineWidth = 1.5;
+        context.strokeRect(px + 2, py + 2, size - 4, size - 4);
+        context.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        context.fillRect(px + 2, py + 2, size - 4, size - 4);
+        return;
+      }
+
+      context.fillStyle = COLORS[value];
+      context.fillRect(px + 1, py + 1, size - 2, size - 2);
+
+      // 立體高光
+      context.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      context.fillRect(px + 1, py + 1, size - 2, 4);
+      context.fillRect(px + 1, py + 1, 4, size - 2);
+
+      // 立體陰影
+      context.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      context.fillRect(px + 1, py + size - 5, size - 2, 4);
+      context.fillRect(px + size - 5, py + 1, 4, size - 2);
+    }
+
+    function drawGrid() {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= COLS; x++) {
+        ctx.beginPath();
+        ctx.moveTo(x * BLOCK_SIZE, 0);
+        ctx.lineTo(x * BLOCK_SIZE, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= ROWS; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y * BLOCK_SIZE);
+        ctx.lineTo(canvas.width, y * BLOCK_SIZE);
+        ctx.stroke();
+      }
+    }
+
+    function drawNext() {
+      nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+      if (!nextMatrix) return;
+
+      const size = 22;
+      const offsetX = (nextCanvas.width - nextMatrix[0].length * size) / 2;
+      const offsetY = (nextCanvas.height - nextMatrix.length * size) / 2;
+
+      nextCtx.save();
+      nextCtx.translate(offsetX, offsetY);
+      nextMatrix.forEach((row, y) => {
+        row.forEach((val, x) => {
+          if (val !== 0) drawBlock(nextCtx, x, y, val, size);
+        });
+      });
+      nextCtx.restore();
+    }
+
+    function collide(arena, target) {
+      const m = target.matrix;
+      const o = target.pos;
+      for (let y = 0; y < m.length; ++y) {
+        for (let x = 0; x < m[y].length; ++x) {
+          if (m[y][x] !== 0) {
+            const newY = y + o.y;
+            const newX = x + o.x;
+            if (newX < 0 || newX >= COLS || newY >= ROWS) return true;
+            if (newY >= 0 && arena[newY][newX] !== 0) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function merge(arena, target) {
+      target.matrix.forEach((row, y) => {
+        row.forEach((val, x) => {
+          if (val !== 0) {
+            const py = y + target.pos.y;
+            const px = x + target.pos.x;
+            if (py >= 0 && py < ROWS && px >= 0 && px < COLS) {
+              arena[py][px] = val;
+            }
+          }
+        });
+      });
+    }
+
+    function getGhostPosition() {
+      const ghost = {
+        matrix: player.matrix,
+        pos: { x: player.pos.x, y: player.pos.y }
+      };
+      while (!collide(board, ghost)) {
+        ghost.pos.y++;
+      }
+      ghost.pos.y--;
+      return ghost;
+    }
+
+    // 方塊放下時的柔和微光特效
+    function spawnLockEffect(target, isHardDrop = false) {
+      target.matrix.forEach((row, y) => {
+        row.forEach((val, x) => {
+          if (val !== 0) {
+            const py = y + target.pos.y;
+            const px = x + target.pos.x;
+            if (py >= 0 && py < ROWS && px >= 0 && px < COLS) {
+              lockGlows.push({
+                x: px,
+                y: py,
+                alpha: isHardDrop ? 0.65 : 0.42,
+                color: COLORS[val] || '#ffffff'
+              });
+              const count = isHardDrop ? 2 : 1;
+              for (let i = 0; i < count; i++) {
+                particles.push({
+                  x: px * BLOCK_SIZE + Math.random() * BLOCK_SIZE,
+                  y: (py + 1) * BLOCK_SIZE - 2,
+                  vx: (Math.random() - 0.5) * 2.2,
+                  vy: -Math.random() * (isHardDrop ? 2.6 : 1.4),
+                  alpha: 0.75,
+                  size: 1.8 + Math.random() * 1.5,
+                  color: '#e0f2fe'
+                });
+              }
+            }
+          }
+        });
+      });
+    }
+
+    // 消除整行時的閃光與微光粒子
+    function spawnClearEffect(rowY, rowColors) {
+      flashRows.push({ y: rowY, alpha: 0.75 });
+      for (let x = 0; x < COLS; x++) {
+        const color = COLORS[rowColors[x]] || '#38bdf8';
+        for (let i = 0; i < 2; i++) {
+          particles.push({
+            x: x * BLOCK_SIZE + BLOCK_SIZE / 2,
+            y: rowY * BLOCK_SIZE + BLOCK_SIZE / 2,
+            vx: (Math.random() - 0.5) * 4.5,
+            vy: (Math.random() - 0.8) * 3.5,
+            alpha: 0.9,
+            size: 2.5 + Math.random() * 2.5,
+            color: color
+          });
+        }
+      }
+    }
+
+    function updateAndDrawEffects(deltaTime) {
+      const dtFactor = Math.min(2, deltaTime / 16.67);
+
+      for (let i = lockGlows.length - 1; i >= 0; i--) {
+        const g = lockGlows[i];
+        const px = g.x * BLOCK_SIZE;
+        const py = g.y * BLOCK_SIZE;
+        ctx.save();
+        ctx.globalAlpha = g.alpha;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px + 2, py + 2, BLOCK_SIZE - 4, BLOCK_SIZE - 4);
+        ctx.strokeStyle = g.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 1, py + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+        ctx.restore();
+
+        g.alpha -= 0.055 * dtFactor;
+        if (g.alpha <= 0) lockGlows.splice(i, 1);
+      }
+
+      for (let i = flashRows.length - 1; i >= 0; i--) {
+        const f = flashRows[i];
+        ctx.fillStyle = `rgba(224, 242, 254, ${f.alpha})`;
+        ctx.fillRect(0, f.y * BLOCK_SIZE, canvas.width, BLOCK_SIZE);
+        f.alpha -= 0.055 * dtFactor;
+        if (f.alpha <= 0) flashRows.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dtFactor;
+        p.y += p.vy * dtFactor;
+        p.alpha -= 0.038 * dtFactor;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function draw(deltaTime = 16.67) {
+      ctx.fillStyle = '#04070d';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      drawGrid();
+
+      board.forEach((row, y) => {
+        row.forEach((val, x) => {
+          if (val !== 0) drawBlock(ctx, x, y, val);
+        });
+      });
+
+      if (player.matrix) {
+        const ghost = getGhostPosition();
+        ghost.matrix.forEach((row, y) => {
+          row.forEach((val, x) => {
+            if (val !== 0 && y + ghost.pos.y >= 0) {
+              drawBlock(ctx, x + ghost.pos.x, y + ghost.pos.y, val, BLOCK_SIZE, true);
+            }
+          });
+        });
+
+        player.matrix.forEach((row, y) => {
+          row.forEach((val, x) => {
+            if (val !== 0 && y + player.pos.y >= 0) {
+              drawBlock(ctx, x + player.pos.x, y + player.pos.y, val);
+            }
+          });
+        });
+      }
+
+      updateAndDrawEffects(deltaTime);
+    }
+
+    function rotateMatrix(matrix) {
+      const N = matrix.length;
+      const result = createMatrix(N, N);
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          result[x][N - 1 - y] = matrix[y][x];
+        }
+      }
+      return result;
+    }
+
+    function playerRotate() {
+      if (!player.matrix) return;
+      const originalX = player.pos.x;
+      const originalMatrix = player.matrix;
+      player.matrix = rotateMatrix(player.matrix);
+
+      let offset = 1;
+      while (collide(board, player)) {
+        player.pos.x += offset;
+        offset = -(offset + (offset > 0 ? 1 : -1));
+        if (Math.abs(offset) > player.matrix[0].length) {
+          player.matrix = originalMatrix;
+          player.pos.x = originalX;
+          return;
+        }
+      }
+    }
+
+    function playerMove(dir) {
+      player.pos.x += dir;
+      if (collide(board, player)) {
+        player.pos.x -= dir;
+      }
+    }
+
+    // 統一處理「方塊放下鎖定」時的結算（包含加速分數與消行分數）
+    function lockCurrentPiece(isHardDrop = false) {
+      merge(board, player);
+      spawnLockEffect(player, isHardDrop);
+
+      // 落地時才把累積的下降分數加上去
+      if (pendingDropScore > 0) {
+        score += pendingDropScore;
+        pendingDropScore = 0;
+      }
+
+      sweepLines();
+      updateUI();
+      spawnPiece();
+      dropCounter = 0;
+    }
+
+    function playerDrop(isSoftDrop = false) {
+      player.pos.y++;
+      if (collide(board, player)) {
+        player.pos.y--;
+        lockCurrentPiece(false);
+      } else if (isSoftDrop) {
+        // 先暫存加速下降分數，等真正放下時再加
+        pendingDropScore += 2;
+      }
+      dropCounter = 0;
+    }
+
+    function playerHardDrop() {
+      let dropped = 0;
+      while (!collide(board, player)) {
+        player.pos.y++;
+        dropped++;
+      }
+      player.pos.y--;
+      pendingDropScore += Math.max(0, (dropped - 1) * 4);
+      lockCurrentPiece(true);
+    }
+
+    function sweepLines() {
+      let cleared = 0;
+      outer: for (let y = ROWS - 1; y >= 0; --y) {
+        for (let x = 0; x < COLS; ++x) {
+          if (board[y][x] === 0) continue outer;
+        }
+        const rowColors = [...board[y]];
+        spawnClearEffect(y, rowColors);
+
+        const row = board.splice(y, 1)[0].fill(0);
+        board.unshift(row);
+        ++y;
+        cleared++;
+      }
+
+      if (cleared > 0) {
+        const baseScores = [0, 200, 600, 1200, 2000];
+        const isHard = currentMode.startsWith('hard');
+        const modeBonus = isHard ? 1.5 : 1;
+        score += Math.round((baseScores[cleared] || cleared * 500) * modeBonus);
+        lines += cleared;
+      }
+    }
+
+    function addGarbageLine() {
+      if (board[0].some(cell => cell !== 0)) {
+        triggerGameOver();
+        return;
+      }
+
+      board.shift();
+      const hole = Math.floor(Math.random() * COLS);
+      const garbageRow = Array(COLS).fill(8);
+      garbageRow[hole] = 0;
+      board.push(garbageRow);
+
+      if (player.matrix && collide(board, player)) {
+        player.pos.y--;
+        if (collide(board, player)) {
+          triggerGameOver();
+        }
+      }
+    }
+
+    function spawnPiece() {
+      player.matrix = nextMatrix || randomPieceMatrix();
+      nextMatrix = randomPieceMatrix();
+      player.pos.y = 0;
+      player.pos.x = Math.floor(COLS / 2) - Math.floor(player.matrix[0].length / 2);
+
+      drawNext();
+
+      if (collide(board, player)) {
+        triggerGameOver();
+      }
+    }
+
+    function updateRisePanel(progress = 0) {
+      if (!isRiseMode()) {
+        riseBarEl.style.width = '0%';
+        riseTextEl.textContent = '已關閉（純加速）';
+        riseTextEl.classList.add('disabled');
+        return;
+      }
+      riseTextEl.classList.remove('disabled');
+      const currentRiseInterval = getRiseInterval();
+      riseBarEl.style.width = `${progress}%`;
+      const remaining = Math.max(0, (currentRiseInterval - riseCounter) / 1000).toFixed(1);
+      riseTextEl.textContent = `${remaining} 秒後上升`;
+    }
+
+    function updateUI() {
+      scoreEl.textContent = score;
+      linesEl.textContent = lines;
+      speedLvlEl.textContent = getSpeedTier();
+      modeBadgeEl.textContent = MODE_LABELS[currentMode];
+      modeBadgeEl.className = `mode-badge ${currentMode}`;
+    }
+
+    function triggerGameOver() {
+      isRunning = false;
+      isGameOver = true;
+      if (animationId) cancelAnimationFrame(animationId);
+
+      overlay.classList.remove('hidden');
+      overlay.classList.add('game-over');
+      modeSelector.style.display = 'grid';
+      overlayTitle.textContent = '遊戲結束';
+      overlayDesc.innerHTML = `模式：<strong>${MODE_LABELS[currentMode]}</strong><br>最終分數：<strong>${score}</strong> ｜ 消除：${lines} 行`;
+      startBtn.textContent = '再玩一次';
+    }
+
+    function togglePause() {
+      if (!isRunning || isGameOver) return;
+      isPaused = !isPaused;
+      if (isPaused) {
+        overlay.classList.remove('hidden', 'game-over');
+        modeSelector.style.display = 'none';
+        overlayTitle.textContent = '遊戲暫停';
+        overlayDesc.textContent = '點擊下方按鈕繼續遊戲';
+        startBtn.textContent = '繼續遊戲';
+      } else {
+        overlay.classList.add('hidden');
+        lastTime = performance.now();
+        update(lastTime);
+      }
+    }
+
+    function startGame() {
+      if (isPaused) {
+        togglePause();
+        return;
+      }
+
+      board = createMatrix(COLS, ROWS);
+      flashRows = [];
+      lockGlows = [];
+      particles = [];
+      score = 0;
+      lines = 0;
+      pendingDropScore = 0;
+      dropCounter = 0;
+      riseCounter = 0;
+      isGameOver = false;
+      isPaused = false;
+      isRunning = true;
+      nextMatrix = randomPieceMatrix();
+
+      updateUI();
+      updateRisePanel(0);
+      spawnPiece();
+      overlay.classList.add('hidden');
+      overlay.classList.remove('game-over');
+
+      lastTime = performance.now();
+      update(lastTime);
+    }
+
+    function update(time = 0) {
+      if (!isRunning || isPaused || isGameOver) return;
+
+      const deltaTime = time - lastTime;
+      lastTime = time;
+
+      const currentDropInterval = getDropInterval();
+      dropCounter += deltaTime;
+      if (dropCounter > currentDropInterval) {
+        playerDrop(false);
+      }
+
+      if (isRiseMode()) {
+        const currentRiseInterval = getRiseInterval();
+        riseCounter += deltaTime;
+        if (riseCounter >= currentRiseInterval) {
+          riseCounter = 0;
+          addGarbageLine();
+        }
+        const progress = Math.min(100, (riseCounter / currentRiseInterval) * 100);
+        updateRisePanel(progress);
+      }
+
+      draw(deltaTime);
+      animationId = requestAnimationFrame(update);
+    }
+
+    // 六模式切換事件
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+        riseCounter = 0;
+        updateUI();
+        updateRisePanel(0);
+      });
+    });
+
+    // 鍵盤操作
+    document.addEventListener('keydown', e => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.code === 'KeyP') {
+        togglePause();
+        return;
+      }
+      if (!isRunning || isPaused || isGameOver) return;
+
+      if (e.code === 'ArrowLeft') playerMove(-1);
+      else if (e.code === 'ArrowRight') playerMove(1);
+      else if (e.code === 'ArrowDown') playerDrop(true);
+      else if (e.code === 'ArrowUp' || e.code === 'KeyX') playerRotate();
+      else if (e.code === 'Space') playerHardDrop();
+    });
+
+    // 觸控與點擊事件
+    startBtn.addEventListener('click', startGame);
+    document.getElementById('btn-left').addEventListener('click', () => { if (isRunning && !isPaused) playerMove(-1); });
+    document.getElementById('btn-right').addEventListener('click', () => { if (isRunning && !isPaused) playerMove(1); });
+    document.getElementById('btn-rotate').addEventListener('click', () => { if (isRunning && !isPaused) playerRotate(); });
+    document.getElementById('btn-down').addEventListener('click', () => { if (isRunning && !isPaused) playerDrop(true); });
+    document.getElementById('btn-drop').addEventListener('click', () => { if (isRunning && !isPaused) playerHardDrop(); });
+    document.getElementById('btn-pause').addEventListener('click', togglePause);
+
+    // 初始畫面
+    updateUI();
+    updateRisePanel(0);
+    draw();
+  </script>
+</body>
+</html>
